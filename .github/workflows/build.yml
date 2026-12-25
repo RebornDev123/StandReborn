@@ -1,5 +1,7 @@
-name: ios
-on: workflow_dispatch
+name: build
+on:
+  workflow_dispatch:
+  push:
 jobs:
   ipa:
     runs-on: macos-26
