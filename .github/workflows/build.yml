@@ -1,25 +1,56 @@
+
 name: build
+
 on:
   workflow_dispatch:
   push:
+
 jobs:
   ipa:
     runs-on: macos-15
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: {node-version: 22}
-      - name: build
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check and extract project
         run: |
+          set -e
+          ls -lah
+          test -f StandReborn_iOS_project.zip
           unzip -q StandReborn_iOS_project.zip
+          test -d Dezxv_StandReborn
+
+      - name: Build IPA
+        run: |
+          set -e
           cd Dezxv_StandReborn
+
           npm install
           npx cap add ios
           npx capacitor-assets generate --ios
           npx cap sync ios
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath out CODE_SIGNING_ALLOWED=NO build
-          mkdir Payload
+
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath out \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+          mkdir -p Payload
           cp -R out/Build/Products/Release-iphoneos/App.app Payload/
           zip -qr ../unsigned.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with: {name: StandReborn-ipa, path: unsigned.ipa}
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: StandReborn-ipa
+          path: unsigned.ipa
